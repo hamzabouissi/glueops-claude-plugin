@@ -21,6 +21,11 @@ can tell them apart:
 |---|---|
 | `/sync-precheck` | Diffs inventory vs `kubectl get nodes` the way `make sync` does; stops on name mismatches that would delete a healthy node, even master counts, role mismatches, duplicate IPs |
 
+| Command | Does (changes things, asks at every step) |
+|---|---|
+| `/rotate-workers` | Worker pool rotation: PR 1 adds `<pool>-N` and sets `attached = false` on the old pools, `sync` runs while `rotation.py watch` finds stuck drains (force-deletes pods, deletes only prometheus/loki/vault PVCs), then PR 2 deletes the old pools |
+| `/rotate-masters` | Master pool rotation: PR 1 adds the new pool (old stays attached), `rotate-master-nodes`, an etcd/ctrp check, then PR 2 detaches and PR 3 deletes the old pool |
+
 ## Code: creating and updating code
 
 | Skill | Covers |
@@ -72,6 +77,20 @@ model. To change them:
 - `captain-utils` crds apply, platform/argocd upgrade, aws calico upgrade
 - `gluekube-ssh` action run, profile remove, any `--yes`, and the command after `--` in `ssh`/`ansible`
 - `curl`/`wget` POSTs to an AutoGlue `/clusters/{id}/actions/{id}/runs`
+- `gh pr merge` (and a merge through `gh api`), `git push` to the default branch, and any force push, since a merge may trigger a pipeline apply
+- `tofu apply <planfile>`: check that it's the plan that was reviewed
+
+### What the guard denies
+
+Denied, not asked, because a quick "yes" would lose data or skip the review. You can still run
+them yourself with `! <command>`.
+
+- `tofu`/`terraform apply` **without a saved plan file**. Run `tofu plan -out=FILE`, review it
+  (`/plan-review`), then apply that file.
+- `kubectl delete pvc` unless every PVC named is a platform prometheus, loki or vault PVC (namespace
+  `glueops-core*`, policy in `hooks/pvc_policy.py`). Also denied: a PVC delete with no `-n`, or
+  one using `--all`, `-A`, `-l`, `-f`, since the names can't be checked. Customer PVCs are never
+  deleted by the agent.
 
 ### What the secret guard asks about
 
@@ -120,12 +139,13 @@ python3 -m unittest discover -s tests   # guards, sync pre-check, plan review, w
 .claude-plugin/plugin.json             plugin manifest
 .claude-plugin/marketplace.json        lets this repo act as its own marketplace
 skills/ops-*/ , skills/code-*/         one skill per folder (SKILL.md)
-skills/ops-gluekube/scripts/           sync_precheck.py
-skills/code-terraform/scripts/         plan_review.py
+skills/ops-gluekube/scripts/           sync_precheck.py, rotation.py (names / diff / watch)
+skills/code-terraform/scripts/         plan_review.py, pr_plan.py (PR description: summary + redacted plan)
 skills/code-waggle/scripts/            capacity.py
 commands/                              slash commands
 agents/                                iac-reviewer, iac-security-reviewer, iac-ops-reviewer, iac-verifier
 hooks/hooks.json                       PreToolUse hooks: iac_guard.py (Bash), secret_guard.py (Read/Grep)
 hooks/secret_rules.py                  credential-file and secret-printing rules shared by both
+hooks/pvc_policy.py                    which PVCs may be deleted (guard + rotation.py)
 tests/                                 unit tests for the hook and scripts
 ```

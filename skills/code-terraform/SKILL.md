@@ -100,6 +100,11 @@ Before any `tofu apply` the user asks for, review the plan with `/plan-review` (
 GlueOps-specific rules: a replaced `waggle_pools`, deleted AutoGlue SSH keys or clusters,
 destroyed node VMs, shrinking pools. Show the user its report alongside the plan.
 
+Apply only the plan that was reviewed: `tofu plan -out=FILE`, review it, then `tofu apply FILE`.
+The guard denies `tofu apply` without a plan file. For a PR, `scripts/pr_plan.py FILE --out
+plan.md` writes the description section: the review summary plus the redacted plan output, in a
+collapsed block. Read it before posting it, since redaction is best effort.
+
 ## Debugging
 
 - Read the full error and the resource address first. `TF_LOG=DEBUG` only after that.
