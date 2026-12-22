@@ -1,0 +1,27 @@
+{
+  "description": "Ask before infrastructure-changing commands (tofu/terraform, kubectl, helm, ansible-playbook, GlueKube make targets, molecule, captain-utils, gluekube-ssh) and before reading credential files.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/iac_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/secret_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

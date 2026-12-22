@@ -1,0 +1,11 @@
+{
+  "name": "glueops",
+  "owner": { "name": "GlueOps" },
+  "plugins": [
+    {
+      "name": "glueops-devops",
+      "source": "./",
+      "description": "GlueOps-flavored skills for Ansible, Kubernetes and OpenTofu/Terraform work."
+    }
+  ]
+}
