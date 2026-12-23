@@ -101,11 +101,17 @@ class GuardProtocol(unittest.TestCase):
         )
 
     def test_ask_output_shape(self):
-        out = self.run_guard({"tool_name": "Bash", "tool_input": {"command": "tofu apply"}, "cwd": "/x"})
+        out = self.run_guard({"tool_name": "Bash", "tool_input": {"command": "tofu apply plan.out"}, "cwd": "/x"})
         decision = json.loads(out.stdout)["hookSpecificOutput"]
         self.assertEqual(decision["hookEventName"], "PreToolUse")
         self.assertEqual(decision["permissionDecision"], "ask")
         self.assertIn("/x", decision["permissionDecisionReason"])
+
+    def test_deny_output_shape(self):
+        out = self.run_guard({"tool_name": "Bash", "tool_input": {"command": "tofu apply -auto-approve"}, "cwd": "/x"})
+        decision = json.loads(out.stdout)["hookSpecificOutput"]
+        self.assertEqual(decision["permissionDecision"], "deny")
+        self.assertIn("plan -out", decision["permissionDecisionReason"])
 
     def test_silent_when_safe(self):
         out = self.run_guard({"tool_name": "Bash", "tool_input": {"command": "tofu plan"}})

@@ -23,4 +23,8 @@ Review an OpenTofu plan before it is applied. Never run `apply`.
      this module (e.g. which cluster node a VM is).
    - **2**: lead with the STOP items. Do not suggest applying until the user decides on each
      one explicitly. For a replaced `waggle_pools`, name the attribute that forced it.
-4. Delete the temp plan file when done (`rm -f "$P"`).
+4. If the plan is going into a PR, build the description section with
+   `python3 "${CLAUDE_PLUGIN_ROOT}/skills/code-terraform/scripts/pr_plan.py" "$P" --out "$(dirname "$P")/plan.md"`
+   (redacted plan output plus this summary). Show it to the user before it is posted.
+5. Keep the plan file only as long as it is going to be applied (`tofu apply "$P"`), then
+   delete it (`rm -f "$P"`). The guard denies `tofu apply` without a plan file.

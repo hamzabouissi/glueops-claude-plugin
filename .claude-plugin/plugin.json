@@ -1,6 +1,6 @@
 {
   "name": "glueops-devops",
-  "version": "0.5.0",
+  "version": "0.7.0",
   "description": "GlueOps-flavored skills for Ansible, Kubernetes and OpenTofu/Terraform work.",
   "author": { "name": "GlueOps" },
   "keywords": ["ansible", "kubernetes", "opentofu", "terraform", "devops"]

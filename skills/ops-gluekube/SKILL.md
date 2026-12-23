@@ -56,6 +56,23 @@ The same checks apply when the target runs as an AutoGlue action (`gluekube-ssh 
 The IaC guard hook asks before each of these. Use the confirmation to show the user the checks,
 not just the command.
 
+## Node pool rotation
+
+Replacing a pool's nodes with new ones goes through `/rotate-workers` and `/rotate-masters`.
+The difference between the two:
+
+- **Workers:** add the new pools (`<name>-N`) with `attached = false` on the old ones, then
+  `sync`, then delete the old pools. The sync drain has no timeout. Pods blocked by a PDB, or
+  pinned to a local volume on an old node, keep it waiting until someone force-deletes them.
+  `scripts/rotation.py watch` names those pods. Only the platform's prometheus, loki and vault
+  PVCs (`glueops-core*`) may be deleted, never a customer PVC.
+- **Masters:** add the new pool and keep the old one **attached** (rotate-master-nodes runs from
+  an old joined master). Then `rotate-master-nodes`, then detach the old pool in its own apply,
+  then delete it. Detaching and deleting in one apply can fail with `nodepool_not_found` after
+  the VMs are gone.
+- Node hostnames are `<role>-<pool>-<index>`. Pool `x` doesn't own the nodes of `x-1`
+  (`worker-x-1` belongs to `x`, `worker-x-1-0` to `x-1`).
+
 ## Debugging quick map
 
 - Node won't come up → `playbooks/wait-for-cloud-init.yaml` state (`failed` means replace the
